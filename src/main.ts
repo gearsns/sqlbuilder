@@ -270,7 +270,7 @@ function renderSpecPanel() {
     .join('');
   const cur = panelTab;
   const isSpec = cur !== 'sql' && cur !== 'grid';
-  sqlWrap.classList.toggle('spec-open', cur !== 'sql'); // SQL 以外(グリッド・仕様の表)は縦に広く取る
+  // パネルの高さはタブによらず一定(スプリットバーで調整)
   gridWrap.hidden = cur !== 'grid';
   sqlPane.hidden = cur !== 'sql';
   specOut.hidden = !isSpec;

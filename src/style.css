@@ -147,7 +147,7 @@ main { grid-column: 3; display: flex; flex-direction: column; min-width: 0; min-
 .fh button { border: 0; background: none; padding: 0 5px; border-radius: 3px; color: var(--mute); }
 .fh button:hover { background: var(--accent-soft); color: var(--accent); }
 
-#sql-wrap { flex: 0 0 var(--sql-h, 190px); max-height: calc(100% - 240px); display: flex; flex-direction: column; background: var(--sql-bg); color: var(--sql-ink); min-height: 0; }
+#sql-wrap { flex: 0 0 var(--sql-h, clamp(200px, 34vh, 360px)); max-height: calc(100% - 240px); display: flex; flex-direction: column; background: var(--sql-bg); color: var(--sql-ink); min-height: 0; }
 .sql-bar { display: flex; align-items: center; gap: 16px; padding: 6px 12px; border-bottom: 1px solid var(--line); font-size: 13px; }
 .sql-bar input[type="number"] { width: 72px; background: var(--field); border: 1px solid var(--line); color: inherit; border-radius: 3px; padding: 0 4px; }
 .sql-bar select { background: var(--field); border: 1px solid var(--line); color: inherit; border-radius: 3px; padding: 1px 4px; font-size: 13px; }
@@ -156,7 +156,6 @@ main { grid-column: 3; display: flex; flex-direction: column; min-width: 0; min-
 #sql-out { flex: 1; margin: 0; padding: 10px 14px; overflow: auto; font: 13px/1.6 ui-monospace, "Cascadia Mono", Consolas, "SFMono-Regular", monospace; user-select: text; }
 #sql-pane { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 #sql-pane[hidden] { display: none; }
-#sql-wrap.spec-open { flex-basis: var(--sql-h, 42vh); }
 .sql-tabs { display: flex; gap: 2px; padding: 4px 12px 0; border-bottom: 1px solid var(--line); }
 .sql-tabs button { background: transparent; border: 0; border-bottom: 2px solid transparent; color: var(--mute); padding: 3px 12px 4px; font-size: 13px; }
 .sql-tabs button:hover { color: var(--sql-ink); }
@@ -178,8 +177,7 @@ main { grid-column: 3; display: flex; flex-direction: column; min-width: 0; min-
 
 @media (max-width: 760px) {
   .split { display: none; }
-  #sql-wrap { flex-basis: 190px; max-height: none; }
-  #sql-wrap.spec-open { flex-basis: 42vh; }
+  #sql-wrap { flex-basis: 42vh; max-height: none; }
   main { grid-column: 1; }
   #sidebar { grid-column: 1; }
   #app { grid-template-columns: 1fr; grid-template-rows: auto auto auto; height: auto; min-height: 100vh; }
