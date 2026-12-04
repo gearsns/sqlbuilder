@@ -40,7 +40,8 @@ button { cursor: pointer; }
 
 #app { display: grid; grid-template-columns: var(--side-w, 240px) 6px minmax(0, 1fr); grid-template-rows: minmax(44px, auto) 1fr; height: 100vh; }
 .bar { grid-column: 1 / -1; display: flex; align-items: center; justify-content: space-between; padding: 0 16px; background: var(--bar); color: #fff; }
-.bar h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; }
+.bar h1 { margin: 0; font-size: 15px; font-weight: 600; letter-spacing: .02em; display: flex; align-items: center; gap: 8px; }
+.bar h1 .logo { display: block; flex: none; border-radius: 5px; }
 
 .bar { flex-wrap: wrap; gap: 4px 16px; }
 .bar .tools { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
@@ -338,6 +339,8 @@ body.splitting.sh, body.splitting.sh * { cursor: row-resize !important; }
 .bar .menu.open .menu-pop { display: block; }
 .bar .menu.open .menu-btn { background: rgba(255,255,255,.24); border-color: #fff; }
 .bar .menu-pop button { display: block; width: 100%; text-align: left; padding: 5px 10px; border: 0; border-radius: 4px; background: none; color: var(--ink); white-space: nowrap; }
+.bar .menu-pop .menu-link { display: block; padding: 5px 10px; border-radius: 4px; color: var(--ink); text-decoration: none; white-space: nowrap; }
+.bar .menu-pop .menu-link:hover, .bar .menu-pop .menu-link:focus-visible { background: var(--accent-soft); }
 .bar .menu-pop button:hover, .bar .menu-pop button:focus-visible { background: var(--accent-soft); }
 .bar .menu-pop button.danger { color: var(--danger-menu); }
 .bar .menu-pop hr { margin: 4px 0; border: 0; border-top: 1px solid var(--line); }

@@ -15,9 +15,9 @@ for (const m of menus) {
     closeAll(m);
     setOpen(m, on);
   });
-  // 項目(button)を押したら閉じる。チェックボックスは開いたまま
+  // 項目(button・リンク)を押したら閉じる。チェックボックスは開いたまま
   m.querySelector('.menu-pop')?.addEventListener('click', (e) => {
-    if ((e.target as HTMLElement).closest('button')) setOpen(m, false);
+    if ((e.target as HTMLElement).closest('button, a')) setOpen(m, false);
   });
 }
 document.addEventListener('click', (e) => {
