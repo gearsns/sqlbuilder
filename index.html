@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>クエリデザイナー</title>
+    <script>
+      // 画面が一瞬だけ明るく光らないよう、描画前にテーマを決める(保存値 → OSの設定の順)
+      (function () {
+        var t = null;
+        try { t = localStorage.getItem('sql-builder:theme'); } catch (e) {}
+        if (t !== 'light' && t !== 'dark') t = window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', t);
+      })();
+    </script>
+  </head>
+  <body>
+    <div id="app">
+      <header class="bar">
+        <h1>クエリデザイナー</h1>
+        <div class="tools">
+          <div class="menu">
+            <button type="button" class="menu-btn" aria-haspopup="true" aria-expanded="false">ファイル ▾</button>
+            <div class="menu-pop" role="menu">
+              <button id="open" type="button" role="menuitem" title="保存したJSONを読み込む">開く…</button>
+              <button id="save-json" type="button" role="menuitem" title="位置・結合・条件をJSONで保存">保存 (JSON)</button>
+              <button id="save-json-used" type="button" role="menuitem" title="位置・結合・条件と、図に使っているテーブルだけをJSONで保存">保存 (JSON・使用テーブルのみ)</button>
+              <hr />
+              <button id="open-ddl" type="button" role="menuitem" title="DDL(.sql)またはスキーマJSON(.json)からテーブル一覧を読み込む">DDL / JSON読み込み…</button>
+              <button id="schema-save" type="button" role="menuitem" title="全テーブルを型・主キー・論理名つきでJSONに書き出す">スキーマ書き出し (JSON)</button>
+              <hr />
+              <button id="clear" type="button" role="menuitem" class="danger">すべてクリア</button>
+            </div>
+          </div>
+          <div class="menu">
+            <button type="button" class="menu-btn" aria-haspopup="true" aria-expanded="false">書き出し ▾</button>
+            <div class="menu-pop" role="menu">
+              <div class="menu-h">図</div>
+              <div class="menu-row">
+                <button id="exp-svg" type="button" role="menuitem" title="SVGで書き出し(拡大しても綺麗)">SVG</button>
+                <button id="exp-png" type="button" role="menuitem" title="PNGで書き出し(Word・Excel・Wikiに貼りやすい)">PNG</button>
+                <button id="exp-drawio" type="button" role="menuitem" title="draw.io で編集できる形式で書き出し">draw.io</button>
+              </div>
+              <label class="opt"><input type="checkbox" id="legend" checked /> 凡例つき</label>
+              <hr />
+              <div class="menu-h">仕様書</div>
+              <div class="menu-row">
+                <button id="spec-md" type="button" role="menuitem" title="表示列・検索条件などを Markdown の表で書き出し(「*」は全列に展開)">Markdown</button>
+                <button id="spec-csv" type="button" role="menuitem" title="表示列・検索条件などを Excel で開ける CSV で書き出し(「*」は全列に展開)">CSV (Excel)</button>
+              </div>
+            </div>
+          </div>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="seg" id="undo-redo" role="group" aria-label="元に戻す・やり直す"><button id="undo" type="button" aria-label="元に戻す" disabled>↶ 戻す</button><button id="redo" type="button" aria-label="やり直す" disabled>やり直す ↷</button></span>
+          <span class="sep" aria-hidden="true"></span>
+          <button id="compact-all" type="button" title="使っていない列を隠す/すべて表示(図の書き出しにも反映)">使う列だけ表示</button>
+          <span class="lbl">表示名</span>
+          <span class="seg" id="name-mode" role="group" aria-label="表示名の切り替え"><button type="button" data-name-mode="physical" title="テーブル・列を物理名で表示(図の書き出しも)">物理名</button><button type="button" data-name-mode="logical" title="テーブル・列を論理名(日本語名)で表示(図の書き出しも)。未設定のものは物理名のまま出ます">論理名</button></span>
+          <span class="sep" aria-hidden="true"></span>
+          <span class="lbl">テーマ</span>
+          <span class="seg" id="theme-mode" role="group" aria-label="テーマの切り替え"><button type="button" data-theme-mode="light" title="明るいテーマ">明るい</button><button type="button" data-theme-mode="dark" title="暗いテーマ">暗い</button></span>
+        </div>
+        <input type="file" id="file" accept=".json,application/json" hidden />
+      </header>
+      <aside id="sidebar">
+        <h2>テーブル <small id="schema-src"></small></h2>
+        <input id="table-filter" type="search" placeholder="名前で絞り込み" aria-label="テーブルを絞り込み" autocomplete="off" />
+        <ul id="table-list"></ul>
+        <h2 class="sub">下書きテーブル</h2>
+        <ul id="draft-list"></ul>
+        <button id="add-draft" type="button" class="tbtn" title="実DBにまだ無いテーブルを仮に作って、キャンバスに置く(列や型が未確定でもOK)"><span>＋ 下書きを作る</span><small>未作成</small></button>
+        <h2 class="sub">付箋</h2>
+        <button id="add-note" type="button" class="tbtn" title="画面に付箋を追加(仕様書向けの補足。図の書き出しにも載ります)"><span>＋ 付箋を追加</span><small>補足メモ</small></button>
+        <div class="legend" aria-label="凡例">
+          <div><span class="dot"></span>出力する列</div>
+          <div><span class="b w">= 'x'</span>行の絞り込み</div>
+          <div><span class="b h">HAVING</span>集計後の絞り込み</div>
+          <div><span class="b a">SUM</span>集計</div>
+          <div><span class="b g">GROUP BY</span>グループ化</div>
+          <div><span class="b s">↑ 昇順</span>並べ替え</div>
+        </div>
+      </aside>
+      <div class="split split-v" id="split-side" role="separator" aria-orientation="vertical" aria-label="テーブル一覧の幅(ドラッグ / 矢印キーで調整、ダブルクリックで元に戻す)" tabindex="0" title="ドラッグで幅を変更 / ダブルクリックで元に戻す"></div>
+      <main>
+        <div class="qtabs" id="query-tabs" role="tablist" aria-label="クエリの切り替え"></div>
+        <section id="canvas-wrap" aria-label="テーブルとリレーション">
+          <div id="viewport"><div id="sizer"><div id="canvas"><svg id="links"></svg><svg id="link-labels"></svg></div></div></div>
+          <div id="zoom-ctl" role="group" aria-label="ズーム">
+            <button id="zoom-out" type="button" title="縮小 (Ctrl+ホイールでも可)" aria-label="縮小">−</button>
+            <button id="zoom-reset" type="button" title="100%に戻す">100%</button>
+            <button id="zoom-in" type="button" title="拡大 (Ctrl+ホイールでも可)" aria-label="拡大">＋</button>
+            <button id="zoom-fit" type="button" title="すべてのテーブル・付箋が収まるように表示">全体</button>
+            <button id="mini-toggle" type="button" class="on" title="ミニマップの表示/非表示" aria-pressed="true">マップ</button>
+          </div>
+          <div id="minimap" title="クリック / ドラッグで表示位置を移動"><svg id="mini-svg" viewBox="0 0 180 120" aria-hidden="true"></svg></div>
+        </section>
+        <div class="split split-h" id="split-sql" role="separator" aria-orientation="horizontal" aria-label="グリッド・SQL・仕様タブの高さ(ドラッグ / 上下キーで調整、ダブルクリックで元に戻す)" tabindex="0" title="ドラッグで高さを変更 / ダブルクリックで元に戻す"></div>
+        <section id="sql-wrap" aria-label="SQL">
+          <div class="sql-tabs" id="sql-tabs" role="tablist" aria-label="グリッド・SQL・仕様の表示切り替え"></div>
+          <div id="grid-wrap" role="tabpanel" aria-label="デザイングリッド"></div>
+          <div id="sql-pane" role="tabpanel">
+            <div class="sql-bar">
+              <label><input type="checkbox" id="distinct" /> 重複を除く</label>
+              <label>件数制限 <input type="number" id="limit" min="1" placeholder="なし" /></label>
+              <label>DB <select id="dialect" title="出力するSQLの書き方(引用符・件数制限・表の別名)を選んだDBに合わせます"></select></label>
+              <button id="copy" type="button">SQLをコピー</button>
+            </div>
+            <pre id="sql-out"></pre>
+          </div>
+          <div class="spec-bar" id="spec-bar" hidden>
+            <button type="button" data-spec-copy="tsv" title="見出し行つきのタブ区切りでコピー(Excel・スプレッドシートにそのまま貼れます)">表をコピー (Excel用)</button>
+            <button type="button" data-spec-copy="md" title="Markdown の表としてコピー">Markdownでコピー</button>
+          </div>
+          <div id="spec-out" role="tabpanel" hidden></div>
+        </section>
+      </main>
+    </div>
+    <dialog id="ddl-dlg" aria-label="DDL・スキーマJSONの読み込み"></dialog>
+    <dialog id="draft-dlg" aria-label="下書きテーブルの編集"></dialog>
+    <dialog id="label-dlg" aria-label="論理名の編集"></dialog>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
